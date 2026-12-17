@@ -324,6 +324,7 @@ int geoGetPointsInRange(robj *zobj, double min, double max, GeoShape *shape, geo
         orderedIndexInitIterator(&iter, zs->oi);
         orderedIndexSeekToScoreRange(&iter, range.min, range.max, range.minex, range.maxex, 0);
         OrderedIndexItem *ln;
+        serverAssert(ga->item_refs || !ga->used);
         ga->item_refs = 1;
 
         while ((ln = orderedIndexNext(&iter)) != NULL) {
@@ -846,6 +847,8 @@ void georadiusGeneric(client *c, int srcKeyIndex, int flags) {
             zs = objectGetVal(zobj);
         }
 
+        /* Copy all borrowed members before setKey frees the source B+tree
+         * when the destination key is also the source. */
         for (i = 0; i < returned_items; i++) {
             OrderedIndexItem *znode;
             geoPoint *gp = ga.array + i;
